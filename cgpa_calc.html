@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CGPA Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .input-transition { transition: all 0.2s ease-in-out; }
+        .input-transition:focus { transform: translateY(-1px); }
+        /* Smooth theme transition */
+        body, div, input, select, button, span, i { transition-property: color, background-color, border-color; transition-duration: 300ms; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 min-h-screen">
+
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="mb-8 text-center sm:text-left sm:flex sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">CGPA Calculator</h1>
+                <p class="text-slate-500 dark:text-slate-400 mt-2">Calculate your Semester GPA and Cumulative GPA.</p>
+            </div>
+            <div class="flex items-center justify-center sm:justify-end gap-3 mt-4 sm:mt-0">
+                <!-- Theme Toggle Button -->
+                <button onclick="toggleTheme()" class="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-200 dark:hover:bg-slate-800 px-3 py-2 rounded-lg transition-colors" title="Toggle Dark Mode">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:inline"></i>
+                </button>
+                
+                <button onclick="resetAll()" class="text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 px-3 py-2 rounded-lg transition-colors">
+                    <i class="fa-solid fa-rotate-right mr-2"></i>Reset All
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Inputs -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Section 1: Previous Semesters (Optional) -->
+                <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div class="bg-slate-50 dark:bg-slate-800/50 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                        <h2 class="font-semibold text-slate-700 dark:text-slate-200">Previous Semesters (Optional)</h2>
+                        <div class="group relative">
+                            <i class="fa-regular fa-circle-question text-slate-400 cursor-help"></i>
+                            <div class="absolute bottom-full right-0 mb-2 hidden group-hover:block w-64 bg-slate-800 text-white text-xs rounded p-2 shadow-lg z-10">
+                                Enter your current CGPA and total credits earned *before* this semester to calculate your new CGPA. Leave 0 if this is your first semester.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Current CGPA</label>
+                            <input type="number" id="prev-cgpa" placeholder="e.g. 3.50" step="0.01" min="0" max="4.00"
+                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white dark:focus:bg-slate-900 input-transition"
+                                oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Total Credits Earned</label>
+                            <input type="number" id="prev-credits" placeholder="e.g. 60" min="0"
+                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white dark:focus:bg-slate-900 input-transition"
+                                oninput="calculate()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Current Semester Courses -->
+                <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div class="bg-slate-50 dark:bg-slate-800/50 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                        <h2 class="font-semibold text-slate-700 dark:text-slate-200">Current Semester</h2>
+                        <span id="course-count" class="text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full">0 Courses</span>
+                    </div>
+                    
+                    <div class="p-6">
+                        <!-- Course List Header (Desktop) -->
+                        <div class="hidden sm:grid grid-cols-12 gap-4 mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-2">
+                            <div class="col-span-6">Course Name</div>
+                            <div class="col-span-2 text-center">Credit</div>
+                            <div class="col-span-3 text-center">Grade</div>
+                            <div class="col-span-1"></div>
+                        </div>
+
+                        <!-- Dynamic Rows Container -->
+                        <div id="course-list" class="space-y-3">
+                            <!-- Rows will be injected here via JS -->
+                        </div>
+
+                        <!-- Add Button -->
+                        <button onclick="addCourseRow()" class="mt-6 w-full py-3 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl text-slate-500 dark:text-slate-400 font-medium hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Add Course
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Results Sticky -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-6 space-y-6">
+                    
+                    <!-- Main Result Card -->
+                    <div class="bg-gradient-to-br from-slate-800 to-slate-900 dark:from-slate-900 dark:to-black rounded-2xl shadow-xl text-white p-6 relative overflow-hidden border border-transparent dark:border-slate-700">
+                        <!-- Background decoration -->
+                        <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-white opacity-5 rounded-full blur-2xl"></div>
+                        
+                        <div class="relative z-10 text-center">
+                            <h3 class="text-sm font-medium text-slate-400 uppercase tracking-widest mb-1">Your Total CGPA</h3>
+                            <div class="text-5xl font-bold tracking-tight my-2" id="final-cgpa">0.00</div>
+                            <p class="text-xs text-slate-400" id="cgpa-status">Start entering data...</p>
+                        </div>
+
+                        <div class="mt-8 grid grid-cols-2 gap-4 border-t border-white/10 pt-6">
+                            <div class="text-center">
+                                <div class="text-xs text-slate-400 uppercase mb-1">Semester GPA</div>
+                                <div class="text-xl font-bold text-blue-300" id="semester-gpa">0.00</div>
+                            </div>
+                            <div class="text-center border-l border-white/10">
+                                <div class="text-xs text-slate-400 uppercase mb-1">Total Credits</div>
+                                <div class="text-xl font-bold text-emerald-300" id="total-credits">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grading Scale Legend (Collapsible) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+                        <button onclick="toggleLegend()" class="flex items-center justify-between w-full text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                            <span>Grading Scale Used</span>
+                            <i id="legend-icon" class="fa-solid fa-chevron-down text-xs transition-transform"></i>
+                        </button>
+                        <div id="grading-legend" class="hidden mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+                            <!-- Updated Legend based on image -->
+                            <div class="flex justify-between px-2"><span>A (80-100)</span> <span class="font-bold">4.00</span></div>
+                            <div class="flex justify-between px-2"><span>A- (75-79)</span> <span class="font-bold">3.67</span></div>
+                            <div class="flex justify-between px-2"><span>B+ (70-74)</span> <span class="font-bold">3.33</span></div>
+                            <div class="flex justify-between px-2"><span>B (65-69)</span> <span class="font-bold">3.00</span></div>
+                            <div class="flex justify-between px-2"><span>B- (60-64)</span> <span class="font-bold">2.67</span></div>
+                            <div class="flex justify-between px-2"><span>C+ (55-59)</span> <span class="font-bold">2.33</span></div>
+                            <div class="flex justify-between px-2"><span>C (50-54)</span> <span class="font-bold">2.00</span></div>
+                            <div class="flex justify-between px-2"><span>D (45-49)</span> <span class="font-bold">1.67</span></div>
+                            <div class="flex justify-between px-2"><span>D- (40-44)</span> <span class="font-bold">1.33</span></div>
+                            <div class="flex justify-between px-2"><span>E (35-39)</span> <span class="font-bold">1.00</span></div>
+                            <div class="flex justify-between px-2"><span>F (0-34)</span> <span class="font-bold">0.00</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Templates & Logic -->
+    <script>
+        // Theme Logic
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.theme = 'light';
+            } else {
+                html.classList.add('dark');
+                localStorage.theme = 'dark';
+            }
+        }
+
+        // Initialize Theme
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+
+        // Updated Data Structures
+        const gradePoints = {
+            'A': 4.00, 'A-': 3.67,
+            'B+': 3.33, 'B': 3.00, 'B-': 2.67,
+            'C+': 2.33, 'C': 2.00,
+            'D': 1.67, 'D-': 1.33,
+            'E': 1.00,
+            'F': 0.00
+        };
+
+        let courseCount = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Add 3 initial empty rows
+            addCourseRow();
+            addCourseRow();
+            addCourseRow();
+            calculate();
+        });
+
+        function addCourseRow() {
+            courseCount++;
+            const container = document.getElementById('course-list');
+            const rowId = `course-${courseCount}`;
+            
+            const row = document.createElement('div');
+            // Updated classes for dark mode support
+            row.className = 'group bg-slate-50 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 rounded-lg p-3 sm:p-2 transition-all duration-200';
+            row.id = rowId;
+            row.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                    <!-- Course Name -->
+                    <div class="sm:col-span-6 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none sm:hidden">
+                            <i class="fa-solid fa-book text-slate-400 text-xs"></i>
+                        </div>
+                        <input type="text" placeholder="Subject Name (Optional)" 
+                            class="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 sm:border-none focus:border-blue-500 py-2 pl-8 sm:pl-2 text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 rounded transition-colors"
+                        >
+                    </div>
+
+                    <!-- Credits Input -->
+                    <div class="sm:col-span-2">
+                        <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent">
+                            <span class="pl-3 text-xs text-slate-400 sm:hidden">Cr:</span>
+                            <input type="number" min="0" max="20" step="1" value="3"
+                                class="w-full py-2 px-2 text-center text-sm font-medium text-slate-700 dark:text-slate-200 bg-transparent focus:outline-none credit-input"
+                                onchange="calculate()" oninput="calculate()">
+                        </div>
+                    </div>
+
+                    <!-- Grade Select -->
+                    <div class="sm:col-span-3">
+                        <div class="relative">
+                            <select class="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 py-2 px-3 pr-8 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer grade-select"
+                                onchange="calculate()">
+                                <option value="" disabled selected class="text-slate-400">Grade</option>
+                                <option value="A">A (4.00)</option>
+                                <option value="A-">A- (3.67)</option>
+                                <option value="B+">B+ (3.33)</option>
+                                <option value="B">B (3.00)</option>
+                                <option value="B-">B- (2.67)</option>
+                                <option value="C+">C+ (2.33)</option>
+                                <option value="C">C (2.00)</option>
+                                <option value="D">D (1.67)</option>
+                                <option value="D-">D- (1.33)</option>
+                                <option value="E">E (1.00)</option>
+                                <option value="F">F (0.00)</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
+                                <i class="fa-solid fa-caret-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Delete Button -->
+                    <div class="sm:col-span-1 text-center flex sm:block justify-end">
+                        <button onclick="removeCourse('${rowId}')" class="text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full p-2 transition-colors" title="Remove Course">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(row);
+            updateCount();
+        }
+
+        function removeCourse(rowId) {
+            const row = document.getElementById(rowId);
+            if (row) {
+                // Animate removal
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(20px)';
+                setTimeout(() => {
+                    row.remove();
+                    calculate();
+                    updateCount();
+                }, 200);
+            }
+        }
+
+        function updateCount() {
+            const count = document.getElementById('course-list').children.length;
+            document.getElementById('course-count').textContent = `${count} Course${count !== 1 ? 's' : ''}`;
+        }
+
+        function calculate() {
+            // 1. Get Previous Data
+            const prevCGPA = parseFloat(document.getElementById('prev-cgpa').value) || 0;
+            const prevCredits = parseFloat(document.getElementById('prev-credits').value) || 0;
+
+            let prevQualityPoints = prevCGPA * prevCredits;
+
+            // 2. Calculate Current Semester
+            const courseRows = document.querySelectorAll('#course-list > div');
+            let currentCredits = 0;
+            let currentQualityPoints = 0;
+            let hasGradedCourses = false;
+
+            courseRows.forEach(row => {
+                const creditInput = row.querySelector('.credit-input');
+                const gradeSelect = row.querySelector('.grade-select');
+                
+                const credits = parseFloat(creditInput.value);
+                const grade = gradeSelect.value;
+
+                if (credits > 0 && gradePoints.hasOwnProperty(grade)) {
+                    const points = gradePoints[grade];
+                    currentCredits += credits;
+                    currentQualityPoints += (points * credits);
+                    hasGradedCourses = true;
+                }
+            });
+
+            // 3. Compute Results
+            let semesterGPA = 0;
+            if (currentCredits > 0) {
+                semesterGPA = currentQualityPoints / currentCredits;
+            }
+
+            const totalCredits = prevCredits + currentCredits;
+            const totalQualityPoints = prevQualityPoints + currentQualityPoints;
+            
+            let cgpa = 0;
+            if (totalCredits > 0) {
+                cgpa = totalQualityPoints / totalCredits;
+            }
+
+            // 4. Update UI
+            updateDisplay(semesterGPA, cgpa, totalCredits, hasGradedCourses);
+        }
+
+        function updateDisplay(semGPA, cgpa, totalCredits, hasData) {
+            const semEl = document.getElementById('semester-gpa');
+            const cgpaEl = document.getElementById('final-cgpa');
+            const creditsEl = document.getElementById('total-credits');
+            const statusEl = document.getElementById('cgpa-status');
+
+            // Format numbers
+            semEl.textContent = semGPA.toFixed(2);
+            cgpaEl.textContent = cgpa.toFixed(2);
+            creditsEl.textContent = totalCredits;
+
+            // Dynamic Styling based on result
+            if (!hasData && totalCredits === 0) {
+                statusEl.textContent = "Start entering data...";
+                statusEl.className = "text-xs text-slate-400";
+                cgpaEl.className = "text-5xl font-bold tracking-tight my-2 text-white";
+            } else if (cgpa >= 3.5) {
+                statusEl.textContent = "Excellent standing! Dean's List territory.";
+                statusEl.className = "text-xs text-emerald-300 font-medium";
+                cgpaEl.className = "text-5xl font-bold tracking-tight my-2 text-emerald-400";
+            } else if (cgpa >= 3.0) {
+                statusEl.textContent = "Good academic standing.";
+                statusEl.className = "text-xs text-blue-300";
+                cgpaEl.className = "text-5xl font-bold tracking-tight my-2 text-white";
+            } else if (cgpa >= 2.0) {
+                statusEl.textContent = "Satisfactory standing.";
+                statusEl.className = "text-xs text-yellow-300";
+                cgpaEl.className = "text-5xl font-bold tracking-tight my-2 text-yellow-200";
+            } else {
+                statusEl.textContent = "Academic attention required.";
+                statusEl.className = "text-xs text-red-300";
+                cgpaEl.className = "text-5xl font-bold tracking-tight my-2 text-red-300";
+            }
+        }
+
+        function resetAll() {
+            if(confirm("Are you sure you want to clear all data?")) {
+                document.getElementById('prev-cgpa').value = '';
+                document.getElementById('prev-credits').value = '';
+                document.getElementById('course-list').innerHTML = '';
+                
+                // Add fresh rows
+                addCourseRow();
+                addCourseRow();
+                addCourseRow();
+                
+                calculate();
+            }
+        }
+
+        function toggleLegend() {
+            const legend = document.getElementById('grading-legend');
+            const icon = document.getElementById('legend-icon');
+            
+            if (legend.classList.contains('hidden')) {
+                legend.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                legend.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+    </script>
+</body>
+</html>
